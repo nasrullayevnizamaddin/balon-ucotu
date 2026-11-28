@@ -1,0 +1,46 @@
+name: APK yığ
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Paketləri qur
+        run: npm install
+
+      - name: Android layihəsini yarat
+        run: npx cap add android
+
+      - name: İkonlar
+        continue-on-error: true
+        run: npx capacitor-assets generate --android --iconBackgroundColor '#123a63' --splashBackgroundColor '#123a63'
+
+      - name: Sinxronizasiya
+        run: npx cap sync android
+
+      - name: APK yığ
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: APK-nı yüklə
+        uses: actions/upload-artifact@v5
+        with:
+          name: balon-ucotu-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
