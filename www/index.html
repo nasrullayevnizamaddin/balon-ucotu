@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Balon uçotu">
+<title>Balon uçotu</title>
+<style>
+/* VOICE: practical depot tool, calm and fast for a driver's thumb
+   IDEA: the depot's daily cylinder ledger — one card per truck, one page per day
+   PICTURE: the truck cards themselves, with a cylinder grid (taken / back full / back empty)
+   COLOUR and TYPE: deep depot blue, white cards, propane orange accent; Noto Sans (covers ə and Cyrillic)
+   LAYOUT: sticky date bar, stacked cards, bottom tab bar; one column on phones, wider cards on desktop */
+:root{color-scheme:light;
+--bg:light-dark(#ffffff,#ffffff);--card:light-dark(#fff,#16222f);--ink:light-dark(#14202b,#e8eef4);
+--mut:light-dark(#5b6b7a,#93a3b3);--line:light-dark(#d8e0e8,#263646);--field:light-dark(#f6f8fb,#0f1a25);
+--blue:#1f6fd1;--blue2:#1f6fd1;--soft:#eaf2fd;--acc:#f26a21;
+--ok:light-dark(#087443,#3ccf8e);--bad:light-dark(#b42318,#ff7a6e);--okbg:light-dark(#e6f6ee,#10301f);--badbg:light-dark(#fdeceb,#3a1714)}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.top{position:sticky;top:0;z-index:20;background:#fff;color:#14202b;border-bottom:1px solid #e6ebf1;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
+.top h1{font-size:20px;margin:0;font-weight:800;color:#14202b;flex:1;display:flex;align-items:center;gap:9px}
+.logo{width:28px;height:28px;flex:none}
+.sync{font-size:12px;opacity:.85;white-space:nowrap}
+.lang{display:flex;background:#ffffff22;border-radius:10px;padding:3px}
+.lang button{border:0;background:transparent;color:#fff;padding:6px 10px;border-radius:8px;font-weight:600;font-size:14px;min-height:34px}
+.lang button.on{background:#fff;color:var(--blue)}
+main{max-width:860px;margin:0 auto;padding:14px}
+.view{display:none}.view.on{display:block}
+.datebar{position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:15;background:var(--bg);padding:6px 0 10px;margin:-6px 0 4px}
+.daterow{display:flex;gap:8px;align-items:center}
+.arrow{width:48px;height:48px;border-radius:12px;border:1px solid #cfdbe8;background:#fff;color:var(--blue);font-size:24px;font-weight:700;flex:none}
+.daterow input[type=date]{flex:1;height:48px;border:1px solid #cfdbe8;border-radius:12px;padding:0 12px;font-size:18px;font-weight:700;background:var(--card)}
+.todaybtn{height:48px;padding:0 14px;border-radius:12px;border:1px solid #cfe0f7;background:var(--soft);color:var(--blue);font-weight:700;flex:none}
+.daystate{font-size:13px;color:var(--mut);margin-top:6px;display:flex;gap:6px;align-items:center}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mut);flex:none}.dot.ok{background:var(--ok)}
+.card{background:#fff;border:1px solid #e6ebf1;border-radius:18px;margin:0 0 14px;overflow:hidden;box-shadow:0 2px 10px rgba(31,64,110,.06)}
+.card-h{width:100%;display:flex;align-items:center;gap:8px;padding:12px 10px 12px 14px;border:0;background:transparent;text-align:left;min-height:56px}
+.card-h .nm-in{flex:1;height:46px;border:1px solid transparent;border-radius:11px;padding:0 10px;font-size:18px;font-weight:800;background:var(--field);color:var(--ink)}
+.card-h .nm-in:focus{border-color:var(--blue);background:#fff}
+.card-h .nm-in::placeholder{color:#8a99a8;font-weight:600;font-size:15px}
+.hbtn{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;flex:none;padding:0}
+.rmbtn{margin-top:12px;border:0;background:none;color:var(--bad);font-weight:600;font-size:14px;min-height:40px;padding:0}
+.addcard{width:100%;height:56px;border:2px dashed #bcd3f0;border-radius:16px;background:var(--soft);color:var(--blue);font-weight:800;font-size:17px;margin:0 0 14px}
+.steps li.col{display:block}.steps .sum{margin-top:4px;padding-left:18px;line-height:1.6}.steps .sum i{font-style:normal;color:var(--mut);display:inline-block;min-width:44px}
+.card-h .nm{flex:1;font-size:18px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--soft);color:var(--blue);font-weight:800;font-size:14px;flex:none}
+.chev{transition:transform .2s;color:var(--mut)}.card.closed .chev{transform:rotate(-90deg)}
+.card.closed .card-b{display:none}
+.pill{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap;background:var(--field);color:var(--mut)}
+.pill.plus{background:var(--okbg);color:var(--ok)}.pill.minus{background:var(--badbg);color:var(--bad)}
+.card-b{padding:0 16px 16px}
+.sec{font-size:13px;font-weight:700;color:var(--mut);margin:6px 0 8px;text-transform:none}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.in{width:100%;height:50px;padding:0 12px;border:1px solid var(--line);border-radius:11px;font-size:19px;font-weight:600;background:var(--field)}
+.in:focus{border-color:var(--blue2);background:var(--card)}
+.helper{border:0;background:none;color:var(--blue2);font-size:13px;font-weight:600;padding:6px 0;min-height:32px}
+.cyl{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin-top:4px}
+.cyl .h{font-size:13px;font-weight:800;text-align:center;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:5px}
+.cyl .rl{font-size:14px;line-height:1.25}
+.cyl .rl small{display:block;color:var(--mut);font-size:12px}
+.cyl .in{text-align:center}
+.res{background:var(--field);border-radius:12px;padding:12px 14px;margin-top:14px;font-size:15px}
+.res .r{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.res .r b{white-space:nowrap}
+.big{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;padding:10px 12px;border-radius:10px;font-weight:800;font-size:17px;background:var(--card)}
+.big.plus{background:var(--okbg);color:var(--ok)}.big.minus{background:var(--badbg);color:var(--bad)}
+.cylres{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+.cylres .r span:first-child{color:var(--mut)}
+.warn{color:var(--bad);font-weight:600}.good{color:var(--ok);font-weight:600}
+.total{background:var(--soft);border:1px solid #d6e6fa;color:var(--ink);border-radius:16px;padding:18px;margin:4px 0 14px;font-size:17px;line-height:1.6}
+.total strong{font-size:19px}
+.actions .btn{height:54px;padding:0 22px;font-size:17px}.btn.grey{background:#fff;color:#b42318;border:1px solid #f1c9c5}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:end}
+.pair .minus{font-size:30px;font-weight:800;padding-bottom:6px;color:var(--mut)}
+.gap{margin-top:12px}
+.steps{list-style:none;counter-reset:s;margin:14px 0 0;padding:12px 14px;background:var(--field);border-radius:12px;font-size:15px}
+.steps li{counter-increment:s;display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
+.steps li:last-child{border:0}
+.steps li span::before{content:counter(s) ". ";font-weight:700;color:var(--mut)}
+.steps li b{white-space:nowrap;text-align:right}
+.steps li.dl{font-size:16px}.steps li.dl.plus b{color:var(--ok)}.steps li.dl.minus b{color:var(--bad)}
+.total h3{margin:0 0 8px;font-size:17px}
+.total .r{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid #ffffff1f}
+.total .r:last-child{border:0}
+.total .r b{white-space:nowrap}
+.btn{height:48px;padding:0 16px;border-radius:12px;border:0;background:var(--blue2);color:#fff;font-weight:700}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:var(--card);color:var(--bad);border:1px solid var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+h2{font-size:22px;margin:4px 0 12px}
+.empty{text-align:center;color:var(--mut);padding:40px 16px}
+.hist{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.hist:last-child{border:0}
+.hist .d{flex:1;cursor:pointer}
+.hist .d b{font-size:17px}.hist .d small{display:block;color:var(--mut);font-size:13px}
+.icon{width:44px;height:44px;border-radius:11px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;flex:none;color:var(--mut)}
+.month{font-size:13px;font-weight:700;color:var(--mut);margin:16px 4px 6px}
+.filters{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{border:1px solid var(--line);background:var(--field);border-radius:99px;padding:0 14px;height:38px;font-size:14px;font-weight:600}
+.chip.on{background:var(--soft);border-color:var(--blue);color:var(--blue)}
+.dates{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.dates input{width:100%;height:48px;border:1px solid var(--line);border-radius:11px;padding:0 10px;font-size:16px;font-weight:600;background:var(--field)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.kpi small{display:block;color:var(--mut);font-size:12px;line-height:1.3}
+.kpi b{font-size:clamp(18px,5vw,24px);white-space:nowrap}
+.rt{width:100%;border-collapse:collapse;font-size:15px}
+.rt td{padding:7px 0;border-bottom:1px solid var(--line)}
+.rt td:last-child{text-align:right;font-weight:700;white-space:nowrap}
+.rt tr:last-child td{border:0}
+.bar{height:8px;border-radius:9px;background:var(--field);overflow:hidden;margin:2px 0 10px}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:9px}
+details{margin-top:8px}
+summary{cursor:pointer;color:var(--blue2);font-weight:600;font-size:14px;min-height:36px;display:flex;align-items:center}
+.days{width:100%;border-collapse:collapse;font-size:13px}
+.days th{color:var(--mut);font-weight:600;text-align:right;padding:4px 3px}
+.days th:first-child,.days td:first-child{text-align:left}
+.days td{padding:5px 3px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
+.scroll{overflow-x:auto}
+.truckrow{display:flex;gap:8px;align-items:center;padding:8px 0}
+.truckrow .in{font-size:17px}
+.note{font-size:13px;color:var(--mut);line-height:1.5}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid #e6ebf1;box-shadow:0 -2px 12px rgba(31,64,110,.06);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{border:0;background:none;height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--mut)}
+.tabs button svg{width:24px;height:24px}
+.tabs button.on{color:var(--blue)}
+.tabs button.on svg{background:var(--soft);border-radius:10px;padding:2px;width:40px;height:28px}
+.tabs button.on svg{transform:translateY(-1px)}
+#modal{position:fixed;inset:0;background:rgba(20,40,70,.25);z-index:50;display:none;align-items:flex-end;justify-content:center;padding:16px}
+#modal.on{display:flex}
+.sheet{background:#fff;box-shadow:0 10px 40px rgba(31,64,110,.2);border-radius:18px;padding:18px;max-width:460px;width:100%;margin-bottom:env(safe-area-inset-bottom)}
+.sheet p{margin:0 0 16px;font-size:16px}
+.sheet .row{justify-content:flex-end}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:#14202b;border:1px solid #e6ebf1;box-shadow:0 6px 20px rgba(31,64,110,.15);padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.on{opacity:1}
+@media(min-width:700px){.cardgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}.cardgrid .card{margin:0}}
+@media(max-width:480px){.card-h .pill{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{.top,.tabs,.filters,.noprint{display:none!important}body{padding:0;background:#fff}.card,.kpi{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="9" y="3" width="14" height="5" rx="2" fill="#9fb6d3"/><rect x="6" y="7" width="20" height="23" rx="7" fill="#f26a21"/><rect x="6" y="15" width="20" height="3" fill="#fff" opacity=".5"/></svg><span data-t="app">Balon uçotu</span></h1>
+</header>
+
+<main>
+  <section class="view on" id="v-entry">
+    <div class="datebar">
+      <label for="date" style="font-weight:700;color:var(--ink);font-size:14px">Tarix</label>
+      <div class="daterow">
+        <button class="arrow" id="prevDay" aria-label="−1">‹</button>
+        <input type="date" id="date">
+        <button class="arrow" id="nextDay" aria-label="+1">›</button>
+        <button class="todaybtn" id="today" data-t="today">Bu gün</button>
+      </div>
+      <div class="daystate"><span class="dot" id="dayDot"></span><span id="dayState"></span></div>
+    </div>
+    <div class="cardgrid" id="cards"></div>
+    <datalist id="nameList"></datalist>
+    <button class="addcard noprint" id="addCard">+ Maşın əlavə et</button>
+    <div class="total" id="dayTotal"></div>
+    <div class="row noprint actions"><button class="btn grey" id="clearDay">Hamısını təmizlə</button><button class="btn" id="printDay">Çap et</button></div>
+  </section>
+
+  <section class="view" id="v-history">
+    <h2 data-t="tabHistory">Tarixçə</h2>
+    <div id="histList"></div>
+    <div class="card" style="margin-top:18px"><div class="card-b" style="padding-top:12px">
+      <div class="sec">Ehtiyat nüsxə</div>
+      <div class="row">
+        <button class="btn ghost" id="expJson">Faylı yüklə</button>
+        <button class="btn ghost" id="impBtn">Fayldan bərpa et</button>
+        <input type="file" id="impFile" accept=".json,application/json" hidden>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="view" id="v-report">
+    <h2 data-t="tabReport">Hesabat</h2>
+    <div class="filters">
+      <div class="dates">
+        <div><label for="rFrom" data-t="from">Başlanğıc</label><input type="date" id="rFrom"></div>
+        <div><label for="rTo" data-t="to">Son</label><input type="date" id="rTo"></div>
+      </div>
+      <div class="chips" id="presets"></div>
+      <label data-t="trucksF">Maşınlar</label>
+      <div class="chips" id="truckChips"></div>
+    </div>
+    <div id="repOut"></div>
+    <div class="row noprint" style="margin-top:12px">
+      <button class="btn" id="csvBtn" data-t="csv">Excel üçün yüklə (CSV)</button>
+      <button class="btn ghost" id="copyRep" data-t="copyRep">Mətni kopyala</button>
+      <button class="btn ghost" id="printBtn" data-t="print">Çap et</button>
+    </div>
+  </section>
+
+</main>
+
+<nav class="tabs">
+  <button data-tab="entry" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span data-t="tabEntry">Qeyd</span></button>
+  <button data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg><span data-t="tabHistory">Tarixçə</span></button>
+  <button data-tab="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-t="tabReport">Hesabat</span></button>
+</nav>
+
+<div id="modal"><div class="sheet"><p id="mText"></p><div class="row"><button class="btn ghost" id="mNo"></button><button class="btn" id="mYes"></button></div></div></div>
+<div id="toast"></div>
+
+<script>
+{
+const L={
+az:{app:'Balon uçotu',today:'Bu gün',tabEntry:'Qeyd',tabHistory:'Tarixçə',tabReport:'Hesabat',tabTrucks:'Maşınlar',
+truckN:n=>'Maşın '+n,newDay:'Yeni gün — yazmağa başla, avtomatik saxlanılacaq',hasDay:'Bu günün qeydi var · avtomatik saxlanılır',savedAt:t=>'Saxlanıldı '+t,
+gas:'Qaz (kq)',start:'Çıxan qalıq, kq',sale:'Satış, kq',fromCyl:kg=>'↺ Götürülən balonlardan yaz: '+kg+' kq',
+cylT:'Balonlar (ədəd)',taken:'Götürülən dolu',takenS:'səhər yüklənən',fullBack:'Qayıdan dolu',fullBackS:'satılmayan',emptyBack:'Qayıdan boş',emptyBackS:'müştəridən alınan',
+balance:'Satışdan sonrakı qalıq',filled:'Dolu balonlardakı qaz',diff:'Artıq / əskik',plus:'ARTIQ',minus:'ƏSKİK',even:'Fərq yoxdur',
+spent:'Xərclənib',was:'Var idi',left:'Qaldı',emptyChk:'Boş balon yoxlaması',emptyMiss:n=>n+' boş balon çatmır',emptyExtra:n=>n+' artıq boş balon',emptyOk:'Boş balonlar düzdür',
+pcs:'əd.',kg:'kq',dayTotal:'Günün yekunu',clearDay:'Bu günü sil',confirmClearDay:d=>d+' tarixli bütün qeyd silinsin?',yes:'Bəli, sil',no:'Ləğv et',
+histEmpty:'Hələ qeyd yoxdur. «Qeyd» bölməsində günü doldur.',trucksCnt:n=>n+' maşın',saleSum:'satış',
+from:'Başlanğıc',to:'Son',trucksF:'Maşınlar',all:'Hamısı',pToday:'Bu gün',p7:'Son 7 gün',pWeek:'Bu həftə',pMonth:'Bu ay',pPrev:'Keçən ay',pAll:'Bütün dövr',
+repEmpty:'Seçilmiş dövrdə qeyd yoxdur.',days:'Gün sayı',totSale:'Ümumi satış',totSpent:'Xərclənən balon',totDiff:'Artıq / əskik',
+cyl10:'10 kq balon',cyl20:'20 kq balon',takenSpent:(a,b)=>'götürülüb '+a+' · xərclənib '+b,emptyRet:'Qayıdan boş balon',byDay:'Günlər üzrə',date:'Tarix',
+csv:'Excel üçün yüklə (CSV)',copyRep:'Mətni kopyala',print:'Çap et',copied:'Kopyalandı',
+truckHint:'Hər maşına ad və ya nömrə yaz. Məsələn: Mercedes, 10-AB-123. Boş qalsa «Maşın 1» kimi görünəcək.',truckPh:'Ad və ya nömrə',addTruck:'+ Maşın əlavə et',
+confirmDelTruck:n=>'«'+n+'» siyahıdan silinsin? Köhnə qeydlər tarixçədə qalacaq.',deleted:'(silinib)',
+backup:'Ehtiyat nüsxə',expJson:'Faylı yüklə',impJson:'Fayldan bərpa et',confirmImp:n=>'Fayldan '+n+' günlük qeyd bərpa edilsin? Eyni tarixlər əvəz olunacaq.',impOk:'Bərpa edildi',impBad:'Fayl oxunmadı',
+storeCloud:'Qeydlər Claude hesabında saxlanılır — telefon dəyişsə belə itmir. Ehtiyat üçün vaxtaşırı fayl yüklə.',storeLocal:'Qeydlər yalnız bu cihazın brauzerində saxlanılır. Brauzer təmizlənsə itə bilər — həftədə bir «Faylı yüklə».',
+syncCloud:'☁ saxlanılır',syncLocal:'📱 bu cihazda',syncErr:'⚠ saxlanmadı',
+install:'Telefona qur',installHint:'Brauzerin menyusunu aç (⋮ və ya «Paylaş») → «Ana ekrana əlavə et». İkon telefonda proqram kimi görünəcək.',
+rules:'Hesablama qaydası',ruleText:'Satışdan sonrakı qalıq = çıxan qalıq − satış. Dolu balonlardakı qaz = qayıdan dolu 10 kq × 10 + qayıdan dolu 20 kq × 20. Artıq/əskik = dolu balonlardakı qaz − satışdan sonrakı qalıq. Xərclənən balon = götürülən dolu − qayıdan dolu. Boş balon yoxlaması: xərclənən balon sayı qayıdan boş balonlarla müqayisə olunur.',
+wd:['B.','B.e.','Ç.a.','Ç.','C.a.','C.','Ş.'],mo:['Yanvar','Fevral','Mart','Aprel','May','İyun','İyul','Avqust','Sentyabr','Oktyabr','Noyabr','Dekabr']},
+ru:{app:'Учёт баллонов',today:'Сегодня',tabEntry:'Запись',tabHistory:'История',tabReport:'Отчёт',tabTrucks:'Машины',
+truckN:n=>'Машина '+n,newDay:'Новый день — начните вводить, всё сохранится само',hasDay:'Запись за этот день есть · сохраняется автоматически',savedAt:t=>'Сохранено '+t,
+gas:'Газ (кг)',start:'Остаток при выезде, кг',sale:'Продажа, кг',fromCyl:kg=>'↺ Взять из баллонов: '+kg+' кг',
+cylT:'Баллоны (шт.)',taken:'Взято полных',takenS:'загружено утром',fullBack:'Вернулось полных',fullBackS:'не продано',emptyBack:'Вернулось пустых',emptyBackS:'забрано у клиентов',
+balance:'Остаток после продажи',filled:'Газ в полных баллонах',diff:'Излишек / недостача',plus:'ИЗЛИШЕК',minus:'НЕДОСТАЧА',even:'Без разницы',
+spent:'Потрачено',was:'Было',left:'Осталось',emptyChk:'Проверка пустых',emptyMiss:n=>'не хватает '+n+' пустых',emptyExtra:n=>n+' лишних пустых',emptyOk:'Пустые сходятся',
+pcs:'шт.',kg:'кг',dayTotal:'Итог дня',clearDay:'Удалить этот день',confirmClearDay:d=>'Удалить всю запись за '+d+'?',yes:'Да, удалить',no:'Отмена',
+histEmpty:'Записей пока нет. Заполните день во вкладке «Запись».',trucksCnt:n=>n+' маш.',saleSum:'продажа',
+from:'С',to:'По',trucksF:'Машины',all:'Все',pToday:'Сегодня',p7:'7 дней',pWeek:'Эта неделя',pMonth:'Этот месяц',pPrev:'Прошлый месяц',pAll:'Всё время',
+repEmpty:'За выбранный период записей нет.',days:'Дней',totSale:'Всего продано',totSpent:'Потрачено баллонов',totDiff:'Излишек / недостача',
+cyl10:'Баллон 10 кг',cyl20:'Баллон 20 кг',takenSpent:(a,b)=>'взято '+a+' · потрачено '+b,emptyRet:'Вернулось пустых',byDay:'По дням',date:'Дата',
+csv:'Скачать для Excel (CSV)',copyRep:'Копировать текст',print:'Печать',copied:'Скопировано',
+truckHint:'Впишите название или номер каждой машины. Например: Mercedes, 10-AB-123. Если пусто — будет «Машина 1».',truckPh:'Название или номер',addTruck:'+ Добавить машину',
+confirmDelTruck:n=>'Убрать «'+n+'» из списка? Старые записи останутся в истории.',deleted:'(удалена)',
+backup:'Резервная копия',expJson:'Скачать файл',impJson:'Восстановить из файла',confirmImp:n=>'Восстановить '+n+' дн. из файла? Совпадающие даты будут заменены.',impOk:'Восстановлено',impBad:'Не удалось прочитать файл',
+storeCloud:'Записи хранятся в аккаунте Claude — не потеряются при смене телефона. Для надёжности иногда скачивайте файл.',storeLocal:'Записи хранятся только в браузере этого устройства. При очистке браузера могут пропасть — раз в неделю нажимайте «Скачать файл».',
+syncCloud:'☁ сохранено',syncLocal:'📱 на устройстве',syncErr:'⚠ не сохранено',
+install:'Установить на телефон',installHint:'Откройте меню браузера (⋮ или «Поделиться») → «Добавить на главный экран». Появится значок как у приложения.',
+rules:'Как считается',ruleText:'Остаток после продажи = остаток при выезде − продажа. Газ в полных баллонах = вернулось полных 10 кг × 10 + вернулось полных 20 кг × 20. Излишек/недостача = газ в полных баллонах − остаток после продажи. Потрачено баллонов = взято полных − вернулось полных. Проверка пустых: сколько потрачено баллонов сравнивается с вернувшимися пустыми.',
+wd:['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],mo:['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь']}};
+Object.assign(L.az,{start:'Çıxan qalıq (kq)',sale:'Satış (kq)',e10L:'Boş 10 kq',e20L:'20 kq boş',f10L:'10 kq dolu',f20L:'20 kq dolu',
+ balance:'Satışdan sonrakı qalıq',filled:'Dolu balonlardakı qaz',yekun:'Maşında yekun qaz',diff:'Artıq / əskik',plus:'ARTIQ',minus:'ƏSKİK',even:'fərq yoxdur',
+ grand:n=>n+' maşının ümumi yekunu',balances:'Satışdan sonrakı qalıqlar',emptyB:'Boş balonlar',fullB:'Dolu balonlar',totDiffL:'Ümumi fərq',
+ clearAll:'Hamısını təmizlə',confirmClearAll:d=>d+' tarixinin bütün rəqəmləri silinsin?',printCopied:'Mətn kopyalandı — WhatsApp-a və ya Telegram-a yapışdıra bilərsən',
+ ruleText:'Satışdan sonrakı qalıq = çıxan qalıq − satış. Dolu balonlardakı qaz = 10 kq dolu balon sayı × 10 + 20 kq dolu balon sayı × 20. Maşında yekun qaz = dolu balonlardakı qaz. Artıq/əskik = dolu balonlardakı qaz − satışdan sonrakı qalıq. Boş balonlar sayılır, qaz çəkisinə əlavə edilmir.'});
+const F=['start','sale','t10','t20','f10','f20','e10','e20'];
+const LS='balon_uchot_v2';
+const Cap=window.Capacitor;const isNative=!!(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform());const CP=isNative?Cap.Plugins:{};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
+const todayIso=()=>iso(new Date());
+const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)};
+const dmy=s=>s?s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(0,4):'';
+const fmt=n=>{n=Math.round(n*100)/100;return(Number.isInteger(n)?String(n):n.toFixed(2).replace(/0+$/,'').replace(/\.$/,'')).replace('-','−')};
+const parse=v=>{v=String(v).replace(',','.').replace(/[^\d.]/g,'');const p=v.split('.');if(p.length>2)v=p[0]+'.'+p.slice(1).join('');return v};
+const N=v=>v===''||v==null||isNaN(+v)?0:+v;
+const has=v=>v!==''&&v!=null;
+
+let S={lang:'az',trucks:[],days:{}};
+try{const raw=localStorage.getItem(LS);if(raw){const o=JSON.parse(raw);if(o&&o.trucks)S=Object.assign(S,o)}}catch(e){}
+if(!S.trucks.length)S.trucks=Array.from({length:7},()=>({id:uid(),name:''}));
+let T=L[S.lang]||L.az;
+let cur=todayIso(), tab='entry', closed={};
+let rep={from:addDays(todayIso(),-6),to:todayIso(),sel:null,preset:'p7'};
+let cloud=null, daysCol=null, metaRef=null, lastSaved='';
+
+let prefT=null;
+const persistLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+ if(isNative&&CP.Preferences){clearTimeout(prefT);prefT=setTimeout(()=>{CP.Preferences.set({key:LS,value:JSON.stringify(S)}).catch(()=>{})},400)}};
+const tname=(id,snap)=>{const i=S.trucks.findIndex(t=>t.id===id);if(i<0)return(snap||'?')+' '+T.deleted;return S.trucks[i].name.trim()||T.truckN(i+1)};
+const dayHas=d=>!!(d&&d.items&&Object.values(d.items).some(it=>it&&(F.some(f=>has(it[f]))||(it.n&&String(it.n).trim()))));
+const itNum=it=>!!it&&F.some(f=>has(it[f]));
+const itHas=it=>!!it&&(itNum(it)||!!(it.n&&String(it.n).trim()));
+
+function calc(it){it=it||{};
+ const balance=N(it.start)-N(it.sale), filled=N(it.f10)*10+N(it.f20)*20, diff=filled-balance;
+ const s10=has(it.t10)?N(it.t10)-N(it.f10):0, s20=has(it.t20)?N(it.t20)-N(it.f20):0;
+ const anyT=has(it.t10)||has(it.t20), anyE=has(it.e10)||has(it.e20);
+ return{balance,filled,diff,s10,s20,anyT,anyE,takenKg:N(it.t10)*10+N(it.t20)*20,e10:N(it.e10),e20:N(it.e20),t10:N(it.t10),t20:N(it.t20),f10:N(it.f10),f20:N(it.f20),sale:N(it.sale),start:N(it.start)}}
+const diffTxt=d=>d>0?fmt(d)+' '+T.kg+' — '+T.plus:d<0?fmt(-d)+' '+T.kg+' — '+T.minus:'0 '+T.kg+' — '+T.even;
+const cls=d=>d>0?'plus':d<0?'minus':'';
+
+/* ---------- i18n ---------- */
+function applyLang(){T=L[S.lang]||L.az;document.documentElement.lang=S.lang;
+ document.querySelectorAll('[data-t]').forEach(e=>{const v=T[e.dataset.t];if(typeof v==='string')e.textContent=v});
+ $('mNo').textContent=T.no;$('printBtn').hidden=window.self!==window.top||isNative;
+ renderAll()}
+function setSync(s){if(s==='err')toast(T.syncErr)}
+
+/* ---------- entry ---------- */
+function daySlots(k){const ids=S.trucks.map(t=>t.id);Object.keys(S.days[k]?.items||{}).forEach(id=>{if(!ids.includes(id))ids.push(id)});return ids}
+const slotName=(it,i)=>((it&&it.n)||'').trim()||('Maşın '+(i+1));
+function cardHtml(id,i){const it=(S.days[cur]?.items||{})[id]||{};const v=f=>esc(it[f]??'');
+ const inp=(f,mode,ph)=>`<input class="in" data-f="${f}" inputmode="${mode}" autocomplete="off" placeholder="${ph}" value="${v(f)}" aria-label="${f}">`;
+ const box=(lab,f,mode,ph)=>`<div><label>${lab}</label>${inp(f,mode,ph)}</div>`;
+ return`<section class="card${closed[id]?' closed':''}" data-id="${id}">
+ <div class="card-h"><span class="num">${i+1}</span><input class="nm-in" data-f="n" list="nameList" maxlength="40" autocomplete="off" placeholder="Maşın ${i+1} — ad və ya nömrə" value="${v('n')}" aria-label="Maşının adı"><span class="pill" data-o="pill"></span>
+ <button class="hbtn" data-act="toggle" aria-label="Bağla/aç"><svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></button></div>
+ <div class="card-b">
+  <div class="pair">${box(T.start,'start','decimal','Məs: 500')}<span class="minus">−</span>${box(T.sale,'sale','decimal','Məs: 300')}</div>
+  <div class="g2 gap">${box(T.e10L,'e10','numeric','0')}${box(T.e20L,'e20','numeric','0')}</div>
+  <div class="g2 gap">${box(T.f10L,'f10','numeric','0')}${box(T.f20L,'f20','numeric','0')}</div>
+  <ol class="steps" data-o="res"></ol>
+  <button class="rmbtn" data-act="rm">Bu maşını sil</button>
+ </div></section>`}
+function nameList(){const set=new Map();Object.values(S.days).forEach(d=>Object.values(d.items||{}).forEach(it=>{const n=(it.n||'').trim();if(n&&!/^Maşın \d+$/.test(n))set.set(n.toLowerCase(),n)}));
+ $('nameList').innerHTML=[...set.values()].sort().map(n=>`<option value="${esc(n)}">`).join('')}
+function renderEntry(){
+ $('date').value=cur;const ids=daySlots(cur);
+ $('cards').innerHTML=ids.map(cardHtml).join('');
+ ids.forEach(id=>updCard(id));updTotal();updState();nameList()}
+function updState(){const ex=dayHas(S.days[cur]);$('dayDot').className='dot'+(ex?' ok':'');
+ $('dayState').textContent=ex?(lastSaved?T.savedAt(lastSaved)+' · ':'')+T.hasDay:T.newDay}
+const sumTxt=(e,f)=>`${fmt(e)} boş + ${fmt(f)} dolu = <b>${fmt(e+f)} ədəd</b>`;
+function updCard(id){const c=document.querySelector(`.card[data-id="${id}"]`);if(!c)return;
+ const it=(S.days[cur]?.items||{})[id];const r=calc(it);const p=c.querySelector('[data-o=pill]');
+ if(!itNum(it)){p.className='pill';p.textContent='—'}else{p.className='pill '+cls(r.diff);p.textContent=r.diff>0?'+'+fmt(r.diff)+' '+T.kg:r.diff<0?fmt(r.diff)+' '+T.kg:'✓ 0'}
+ c.querySelector('[data-o=res]').innerHTML=`<li><span>${T.balance}</span><b>${fmt(r.balance)} ${T.kg}</b></li>
+ <li><span>Boş balonların çəkisi</span><b>${fmt(emptyKg(r))} ${T.kg}</b></li>
+ <li><span>${T.filled}</span><b>${fmt(r.filled)} ${T.kg}</b></li>
+ <li><span>Balonların ümumi çəkisi</span><b>${fmt(cylKg(r))} ${T.kg}</b></li>
+ <li class="dl ${cls(r.diff)}"><span>${T.diff}</span><b>${diffTxt(r.diff)}</b></li>
+ <li class="col"><span>Balonların cəmi</span><div class="sum"><div><i>10 kq:</i> ${sumTxt(r.e10,r.f10)}</div><div><i>20 kq:</i> ${sumTxt(r.e20,r.f20)}</div></div></li>`}
+const emptyKg=r=>r.e10*10+r.e20*20;
+const cylKg=r=>(r.e10+r.f10)*10+(r.e20+r.f20)*20;
+function dayAgg(){const d=S.days[cur];let a={balance:0,filled:0,diff:0,sale:0,e10:0,e20:0,f10:0,f20:0};
+ daySlots(cur).forEach(id=>{const it=d?.items?.[id];if(!itNum(it))return;const r=calc(it);for(const k in a)a[k]+=r[k]});return a}
+function updTotal(){const a=dayAgg();
+ $('dayTotal').innerHTML=`<strong>${T.grand(daySlots(cur).length)}</strong><br>
+ ${T.balances}: <b>${fmt(a.balance)} ${T.kg}</b><br>
+ ${T.filled}: <b>${fmt(a.filled)} ${T.kg}</b><br>
+ ${T.emptyB}: <b>${fmt(a.e10)} ədəd 10 kq</b> və <b>${fmt(a.e20)} ədəd 20 kq</b><br>
+ ${T.fullB}: <b>${fmt(a.f10)} ədəd 10 kq</b> və <b>${fmt(a.f20)} ədəd 20 kq</b><br>
+ Balonların cəmi: <b>${fmt(a.e10+a.f10)} ədəd 10 kq</b> və <b>${fmt(a.e20+a.f20)} ədəd 20 kq</b><br>
+ Boş balonların çəkisi: <b>${fmt(emptyKg(a))} ${T.kg}</b><br>
+ Balonların ümumi çəkisi: <b>${fmt(cylKg(a))} ${T.kg}</b><br>
+ ${T.totDiffL}: <b class="${a.diff>0?'good':a.diff<0?'warn':''}">${diffTxt(a.diff)}</b>`}
+function dayText(){const a=dayAgg();let s=`${T.date}: ${dmy(cur)}\n`;
+ daySlots(cur).forEach((id,i)=>{const it=S.days[cur]?.items?.[id];if(!itNum(it))return;const r=calc(it);
+  s+=`\n${slotName(it,i)}\n ${T.start}: ${fmt(r.start)}, ${T.sale}: ${fmt(r.sale)}\n ${T.e10L}: ${fmt(r.e10)}, ${T.e20L}: ${fmt(r.e20)}\n ${T.f10L}: ${fmt(r.f10)}, ${T.f20L}: ${fmt(r.f20)}\n 1. ${T.balance}: ${fmt(r.balance)} ${T.kg}\n 2. Boş balonların çəkisi: ${fmt(emptyKg(r))} ${T.kg}\n 3. ${T.filled}: ${fmt(r.filled)} ${T.kg}\n 4. Balonların ümumi çəkisi: ${fmt(cylKg(r))} ${T.kg}\n 5. ${T.diff}: ${diffTxt(r.diff)}\n 6. Balonların cəmi: 10 kq — ${fmt(r.e10+r.f10)} ədəd, 20 kq — ${fmt(r.e20+r.f20)} ədəd\n`});
+ s+=`\n${T.grand(daySlots(cur).length)}\n${T.balances}: ${fmt(a.balance)} ${T.kg}\n${T.filled}: ${fmt(a.filled)} ${T.kg}\n${T.emptyB}: ${fmt(a.e10)} ədəd 10 kq və ${fmt(a.e20)} ədəd 20 kq\n${T.fullB}: ${fmt(a.f10)} ədəd 10 kq və ${fmt(a.f20)} ədəd 20 kq\nBalonların cəmi: ${fmt(a.e10+a.f10)} ədəd 10 kq və ${fmt(a.e20+a.f20)} ədəd 20 kq\nBoş balonların çəkisi: ${fmt(emptyKg(a))} ${T.kg}\nBalonların ümumi çəkisi: ${fmt(cylKg(a))} ${T.kg}\n${T.totDiffL}: ${diffTxt(a.diff)}\n`;return s}
+
+$('cards').addEventListener('input',e=>{const el=e.target;if(!el.dataset.f)return;const c=el.closest('.card');
+ let v=el.value;if(el.dataset.f!=='n'){v=parse(v);if(v!==el.value)el.value=v}setField(c.dataset.id,el.dataset.f,v)});
+$('cards').addEventListener('change',e=>{if(e.target.dataset.f==='n')nameList()});
+$('cards').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const c=b.closest('.card'),id=c.dataset.id;
+ if(b.dataset.act==='toggle'){closed[id]=!closed[id];c.classList.toggle('closed',!!closed[id])}
+ if(b.dataset.act==='rm'){const it=S.days[cur]?.items?.[id];const go2=()=>{S.trucks=S.trucks.filter(t=>t.id!==id);const d=S.days[cur];if(d&&d.items){delete d.items[id];if(!dayHas(d))delete S.days[cur]}saveMeta();saveDay(cur);renderEntry()};
+  ask('Bu maşın siyahıdan silinsin?'+(itHas(it)?' Bu günün rəqəmləri də silinəcək.':''),go2,'Bəli, sil')}});
+$('addCard').onclick=()=>{const id=uid();S.trucks.push({id,name:''});saveMeta();renderEntry();const c=document.querySelector(`.card[data-id="${id}"] .nm-in`);if(c){c.scrollIntoView({block:'center'});c.focus()}};
+function setField(id,f,v){let d=S.days[cur];if(!d)d=S.days[cur]={date:cur,items:{}};
+ const it=d.items[id]||(d.items[id]={});if(v===''||(f==='n'&&!v.trim()))delete it[f];else it[f]=v;
+ if(!itHas(it))delete d.items[id];if(!dayHas(d))delete S.days[cur];
+ if(f!=='n')updCard(id);updTotal();saveDay(cur)}
+
+$('date').addEventListener('change',e=>{if(e.target.value){cur=e.target.value;lastSaved='';renderEntry()}});
+$('prevDay').onclick=()=>{cur=addDays(cur,-1);lastSaved='';renderEntry()};
+$('nextDay').onclick=()=>{cur=addDays(cur,1);lastSaved='';renderEntry()};
+$('today').onclick=()=>{cur=todayIso();lastSaved='';renderEntry()};
+$('clearDay').onclick=()=>{if(!dayHas(S.days[cur]))return;ask(T.confirmClearAll(dmy(cur)),()=>{delete S.days[cur];saveDay(cur);renderEntry()},T.clearAll)};
+$('printDay').onclick=async()=>{if(window.self===window.top&&!isNative){try{window.print();return}catch(e){}}
+ const txt=dayText();
+ if(isNative&&CP.Share){try{await CP.Share.share({title:'Balon uçotu '+dmy(cur),text:txt})}catch(e){}return}
+ try{await navigator.clipboard.writeText(txt);toast(T.printCopied)}catch(e){toast('⚠')}};
+
+/* ---------- saving ---------- */
+const timers={},busy={},again={};
+function saveDay(date){persistLocal();lastSaved=new Date().toTimeString().slice(0,5);updState();
+ if(!cloud)return;clearTimeout(timers[date]);timers[date]=setTimeout(()=>flushDay(date),700)}
+async function flushDay(date){if(busy[date]){again[date]=true;return}busy[date]=true;delete timers[date];
+ try{const ref=daysCol.doc(date),d=S.days[date];if(dayHas(d))await ref.set(JSON.parse(JSON.stringify(d)));else await ref.delete();setSync('cloud')}
+ catch(e){setSync('err');if(e&&e.code==='quota_exceeded')toast(T.syncErr)}
+ busy[date]=false;if(again[date]){again[date]=false;flushDay(date)}}
+let metaT=null,metaBusy=false,metaAgain=false;
+function saveMeta(){persistLocal();if(!cloud)return;clearTimeout(metaT);metaT=setTimeout(flushMeta,700)}
+async function flushMeta(){if(metaBusy){metaAgain=true;return}metaBusy=true;metaT=null;
+ try{await metaRef.set({lang:S.lang,trucks:S.trucks.map(t=>({id:t.id,name:t.name}))});setSync('cloud')}catch(e){setSync('err')}
+ metaBusy=false;if(metaAgain){metaAgain=false;flushMeta()}}
+
+/* ---------- history ---------- */
+function renderHistory(){const ds=Object.keys(S.days).filter(k=>dayHas(S.days[k])).sort().reverse();
+ if(!ds.length){$('histList').innerHTML=`<div class="empty">${T.histEmpty}</div>`;return}
+ let html='',m='';
+ ds.forEach(k=>{const mm=k.slice(0,7);if(mm!==m){if(m)html+='</div>';m=mm;html+=`<div class="month">${T.mo[+k.slice(5,7)-1]} ${k.slice(0,4)}</div><div class="card">`}
+  const d=S.days[k];let sale=0,diff=0,n=0;Object.values(d.items).forEach(it=>{if(!itHas(it))return;const r=calc(it);sale+=r.sale;diff+=r.diff;n++});
+  const wd=T.wd[new Date(k+'T12:00:00').getDay()];
+  html+=`<div class="hist"><div class="d" data-open="${k}"><b>${dmy(k)}</b> <span style="color:var(--mut)">${wd}</span><small>${T.trucksCnt(n)} · ${T.saleSum} ${fmt(sale)} ${T.kg}</small></div>
+  <span class="pill ${cls(diff)}">${diff>0?'+':''}${fmt(diff)} ${T.kg}</span>
+  <button class="icon" data-del="${k}" aria-label="del"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div>`});
+ $('histList').innerHTML=html+'</div>'}
+$('histList').addEventListener('click',e=>{const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');
+ if(o){cur=o.dataset.open;lastSaved='';go('entry')}
+ if(d){const k=d.dataset.del;ask(T.confirmClearDay(dmy(k)),()=>{delete S.days[k];saveDay(k);renderHistory()})}});
+
+/* ---------- report ---------- */
+function presetRange(p){const t=todayIso(),d=new Date(t+'T12:00:00');
+ if(p==='pToday')return[t,t];if(p==='p7')return[addDays(t,-6),t];
+ if(p==='pWeek'){const w=(d.getDay()+6)%7;return[addDays(t,-w),t]}
+ if(p==='pMonth')return[t.slice(0,8)+'01',t];
+ if(p==='pPrev'){const a=new Date(d.getFullYear(),d.getMonth()-1,1),b=new Date(d.getFullYear(),d.getMonth(),0);return[iso(a),iso(b)]}
+ const ks=Object.keys(S.days).sort();return[ks[0]||t,ks[ks.length-1]||t]}
+function reportGroups(a,b){const ds=Object.keys(S.days).filter(k=>k>=a&&k<=b).sort();const G=new Map();
+ ds.forEach(k=>daySlots(k).forEach((id,i)=>{const it=S.days[k].items?.[id];if(!itNum(it))return;const name=slotName(it,i),key=name.toLowerCase();
+  if(!G.has(key))G.set(key,{key,name,days:0,sale:0,diff:0,e10:0,e20:0,f10:0,f20:0,list:[]});const g=G.get(key),r=calc(it);g.days++;
+  ['sale','diff','e10','e20','f10','f20'].forEach(x=>g[x]+=r[x]);g.list.push({k,it,r})}));return[...G.values()].sort((x,y)=>x.name.localeCompare(y.name,'az',{numeric:true}))}
+function reportData(){const a=rep.from<=rep.to?rep.from:rep.to,b=rep.from<=rep.to?rep.to:rep.from;
+ const all=reportGroups(a,b);const rows=rep.sel?all.filter(g=>rep.sel.includes(g.key)):all;return{rows,all,a,b}}
+function renderReport(){
+ $('rFrom').value=rep.from;$('rTo').value=rep.to;
+ $('presets').innerHTML=['pToday','p7','pWeek','pMonth','pPrev','pAll'].map(p=>`<button class="chip${rep.preset===p?' on':''}" data-p="${p}">${T[p]}</button>`).join('');
+ const{rows,all}=reportData();
+ $('truckChips').innerHTML=`<button class="chip${!rep.sel?' on':''}" data-tr="*">${T.all}</button>`+all.map(g=>`<button class="chip${rep.sel&&rep.sel.includes(g.key)?' on':''}" data-tr="${esc(g.key)}">${esc(g.name)}</button>`).join('');
+ if(!rows.length){$('repOut').innerHTML=`<div class="empty">${T.repEmpty}</div>`;return}
+ const tot=rows.reduce((o,g)=>{['sale','diff','e10','e20'].forEach(x=>o[x]+=g[x]);return o},{sale:0,diff:0,e10:0,e20:0});
+ const max=Math.max(...rows.map(g=>g.sale),1);
+ let h=`<div class="kpis"><div class="kpi"><small>${T.totSale}</small><b>${fmt(tot.sale)}</b> ${T.kg}</div>
+ <div class="kpi"><small>${T.emptyB}</small><b>${fmt(tot.e10+tot.e20)}</b> ${T.pcs}<small>10 kq: ${fmt(tot.e10)} · 20 kq: ${fmt(tot.e20)}</small></div>
+ <div class="kpi"><small>${T.totDiffL}</small><b class="${tot.diff>0?'good':tot.diff<0?'warn':''}">${tot.diff>0?'+':''}${fmt(tot.diff)}</b> ${T.kg}</div></div><div class="cardgrid">`;
+ rows.forEach(g=>{h+=`<section class="card"><div class="card-b" style="padding-top:14px">
+  <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:18px">${esc(g.name)}</b><span class="pill ${cls(g.diff)}">${g.diff>0?'+':''}${fmt(g.diff)} ${T.kg}</span></div>
+  <div class="bar"><i style="width:${(g.sale/max*100).toFixed(1)}%"></i></div>
+  <table class="rt"><tr><td>${T.days}</td><td>${g.days}</td></tr><tr><td>${T.totSale}</td><td>${fmt(g.sale)} ${T.kg}</td></tr>
+  <tr><td>${T.emptyB}</td><td>${fmt(g.e10)} ədəd 10 kq · ${fmt(g.e20)} ədəd 20 kq</td></tr>
+  <tr><td>Boş balonların çəkisi</td><td>${fmt(emptyKg(g))} ${T.kg}</td></tr>
+  <tr><td>Balonların ümumi çəkisi</td><td>${fmt(cylKg(g))} ${T.kg}</td></tr>
+  <tr><td>${T.diff}</td><td class="${g.diff>0?'good':g.diff<0?'warn':''}">${diffTxt(g.diff)}</td></tr></table>
+  <details><summary>${T.byDay}</summary><div class="scroll"><table class="days"><tr><th>${T.date}</th><th>Satış</th><th>Boş 10/20</th><th>Dolu 10/20</th><th>± kq</th></tr>
+  ${g.list.map(x=>`<tr><td>${dmy(x.k)}</td><td>${fmt(x.r.sale)}</td><td>${fmt(x.r.e10)} / ${fmt(x.r.e20)}</td><td>${fmt(x.r.f10)} / ${fmt(x.r.f20)}</td><td class="${x.r.diff>0?'good':x.r.diff<0?'warn':''}">${x.r.diff>0?'+':''}${fmt(x.r.diff)}</td></tr>`).join('')}</table></div></details>
+ </div></section>`});
+ $('repOut').innerHTML=h+'</div>'}
+$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;rep.preset=b.dataset.p;[rep.from,rep.to]=presetRange(rep.preset);renderReport()});
+$('truckChips').addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!b)return;const id=b.dataset.tr;
+ if(id==='*')rep.sel=null;else{let s=rep.sel?[...rep.sel]:[];s=s.includes(id)?s.filter(x=>x!==id):[...s,id];rep.sel=s.length?s:null}renderReport()});
+$('rFrom').onchange=e=>{if(e.target.value){rep.from=e.target.value;rep.preset='';renderReport()}};
+$('rTo').onchange=e=>{if(e.target.value){rep.to=e.target.value;rep.preset='';renderReport()}};
+function reportText(){const{rows,a,b}=reportData();let s=`${T.tabReport}: ${dmy(a)} – ${dmy(b)}\n`;
+ rows.forEach(g=>{s+=`\n${g.name}\n ${T.days}: ${g.days}\n ${T.totSale}: ${fmt(g.sale)} ${T.kg}\n ${T.emptyB}: ${fmt(g.e10)} ədəd 10 kq, ${fmt(g.e20)} ədəd 20 kq\n Boş balonların çəkisi: ${fmt(emptyKg(g))} ${T.kg}\n Balonların ümumi çəkisi: ${fmt(cylKg(g))} ${T.kg}\n ${T.diff}: ${diffTxt(g.diff)}\n`});return s}
+$('copyRep').onclick=async()=>{try{await navigator.clipboard.writeText(reportText());toast(T.copied)}catch(e){toast('⚠')}};
+$('printBtn').onclick=()=>{try{window.print()}catch(e){}};
+$('csvBtn').onclick=()=>{const{rows,a,b}=reportData();const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const n=v=>String(Math.round(v*100)/100).replace('.',',');
+ const head=[T.date,'Maşın',T.start,T.sale,T.e10L,T.e20L,T.f10L,T.f20L,T.balance,T.filled,T.diff];
+ const lines=[head.map(q).join(';')];
+ rows.forEach(g=>g.list.forEach(x=>{const r=x.r;lines.push([dmy(x.k),g.name].map(q).concat([r.start,r.sale,r.e10,r.e20,r.f10,r.f20,r.balance,r.filled,r.diff].map(n)).join(';'))}));
+ download(`hesabat_${a}_${b}.csv`,'﻿'+lines.join('\r\n'),'text/csv')};
+
+/* ---------- trucks ---------- */
+$('expJson').onclick=()=>download(`balon_ehtiyat_${todayIso()}.json`,JSON.stringify({v:2,trucks:S.trucks,days:S.days},null,1),'application/json');
+$('impBtn').onclick=()=>$('impFile').click();
+$('impFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{let o;try{o=JSON.parse(r.result);if(!o||typeof o.days!=='object')throw 0}catch(x){toast(T.impBad);return}
+  const keys=Object.keys(o.days).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k));
+  ask(T.confirmImp(keys.length),async()=>{if(Array.isArray(o.trucks))o.trucks.forEach(t=>{if(t&&t.id&&!S.trucks.find(x=>x.id===t.id))S.trucks.push({id:String(t.id),name:String(t.name||'')})});
+   keys.forEach(k=>{S.days[k]=o.days[k]});saveMeta();persistLocal();
+   if(cloud)for(const k of keys){try{await daysCol.doc(k).set(JSON.parse(JSON.stringify(S.days[k])))}catch(x){setSync('err')}}
+   toast(T.impOk);renderAll()},T.impJson)};
+ r.readAsText(f);e.target.value=''};
+
+/* ---------- utils ---------- */
+let dl=null;
+async function download(name,text,type){
+ if(isNative){try{const r=await CP.Filesystem.writeFile({path:name,data:text,directory:'CACHE',encoding:'utf8'});await CP.Share.share({title:name,url:r.uri,dialogTitle:name})}catch(e){if(!/cancel/i.test(String(e&&e.message)))toast('⚠ '+(e&&e.message||''))}return}
+ if(dl){try{await dl.save({filename:name,data:new Blob([text],{type})});return}catch(e){if(e&&e.code)toast('⚠ '+(e.message||''));return}}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}catch(e){toast('⚠')}}
+let mCb=null;
+function ask(text,cb,yes){$('mText').textContent=text;$('mYes').textContent=yes||T.yes;mCb=cb;$('modal').classList.add('on')}
+$('mNo').onclick=()=>{$('modal').classList.remove('on');mCb=null};
+$('modal').onclick=e=>{if(e.target.id==='modal')$('mNo').onclick()};
+$('mYes').onclick=()=>{$('modal').classList.remove('on');const c=mCb;mCb=null;if(c)c()};
+let tt;function toast(s){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
+
+function go(t){tab=t;document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));renderTab();window.scrollTo(0,0)}
+function renderTab(){if(tab==='entry')renderEntry();if(tab==='history')renderHistory();if(tab==='report')renderReport();}
+function renderAll(){renderTab()}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)go(b.dataset.tab)});
+
+S.lang='az';applyLang();
+if(isNative&&CP.StatusBar){CP.StatusBar.setStyle({style:'LIGHT'}).catch(()=>{});CP.StatusBar.setBackgroundColor({color:'#ffffff'}).catch(()=>{})}
+if(isNative&&CP.Preferences)CP.Preferences.get({key:LS}).then(r=>{if(!r||!r.value)return persistLocal();const o=JSON.parse(r.value);if(o&&Array.isArray(o.trucks)){S=Object.assign(S,o);S.lang='az';try{localStorage.setItem(LS,r.value)}catch(e){}renderAll()}}).catch(()=>{});
+
+/* ---------- cloud (Claude artifact storage), optional ---------- */
+(async()=>{
+ if(!window.claude||typeof window.claude.use!=='function')return;
+ try{dl=await window.claude.use('downloads')}catch(e){dl=null}
+ let db,user;try{[db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')])}catch(e){return}
+ if(!db||!user)return;let id;try{id=await user.id()}catch(e){return}if(!id)return;
+ metaRef=db.doc('data/users/'+id+'/meta');daysCol=metaRef.collection('days');
+ let metaFirst=true,daysFirst=true;
+ metaRef.onSnapshot(s=>{if(s.metadata.hasPendingWrites||metaT||metaBusy)return;
+  if(!s.exists){if(!s.metadata.fromCache&&metaFirst){metaFirst=false;cloud=true;flushMeta()}return}
+  metaFirst=false;const d=s.data();
+  if(Array.isArray(d.trucks)&&d.trucks.length)S.trucks=d.trucks.map(t=>({id:String(t.id),name:String(t.name||'')}));
+  persistLocal();if(!cloud){cloud=true}
+  if(!document.activeElement||!document.activeElement.matches('input'))applyLang()},()=>{});
+ daysCol.onSnapshot(s=>{
+  if(!s.metadata.fromCache&&daysFirst){daysFirst=false;cloud=true;
+   if(s.empty){const ks=Object.keys(S.days).filter(k=>dayHas(S.days[k]));ks.forEach(k=>flushDay(k));return}}
+  let touchedCur=false;
+  s.docChanges().forEach(ch=>{const k=ch.doc.id;if(timers[k]||busy[k])return;
+   if(ch.type==='removed')delete S.days[k];else S.days[k]=JSON.parse(JSON.stringify(ch.doc.data()));if(k===cur)touchedCur=true});
+  persistLocal();
+  if(tab==='entry'){if(touchedCur&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#cards')))renderEntry()}else renderTab()},()=>setSync('err'));
+})();
+}
+</script>
+</body>
+</html>

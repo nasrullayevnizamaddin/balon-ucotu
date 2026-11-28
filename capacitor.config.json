@@ -1,0 +1,9 @@
+{
+  "appId": "az.balon.ucotu",
+  "appName": "Balon uçotu",
+  "webDir": "www",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force",
+    "backgroundColor": "#ffffff"
+  }
+}
