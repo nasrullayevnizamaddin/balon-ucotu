@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      test_gun:
+        description: "Test versiyası neçə gün işləsin? (0 = tam versiya)"
+        required: true
+        default: "0"
 
 jobs:
   build:
@@ -19,6 +24,25 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+
+      - name: Test versiyası
+        id: ver
+        run: |
+          DAYS="${{ github.event.inputs.test_gun }}"
+          if [ -n "$DAYS" ] && [ "$DAYS" != "0" ]; then
+            UNTIL=$(date -u -d "+${DAYS} days" +%Y-%m-%dT%H:%M:%SZ)
+            sed -i "s/const TRIAL_UNTIL='';/const TRIAL_UNTIL='${UNTIL}';/" www/index.html
+            grep -q "TRIAL_UNTIL='${UNTIL}'" www/index.html
+            echo "name=balon-ucotu-TEST-${DAYS}-gun" >> "$GITHUB_OUTPUT"
+            echo "Test versiyası: $UNTIL-dək"
+          else
+            echo "name=balon-ucotu-apk" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: İmza açarı
+        run: |
+          mkdir -p ~/.android
+          cp keystore/debug.keystore ~/.android/debug.keystore
 
       - name: Paketləri qur
         run: npm install
@@ -42,5 +66,5 @@ jobs:
       - name: APK-nı yüklə
         uses: actions/upload-artifact@v5
         with:
-          name: balon-ucotu-apk
+          name: ${{ steps.ver.outputs.name }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
