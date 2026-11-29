@@ -61,7 +61,7 @@ main{max-width:860px;margin:0 auto;padding:14px}
 .card-b{padding:0 16px 16px}
 .sec{font-size:13px;font-weight:700;color:var(--mut);margin:6px 0 8px;text-transform:none}
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+label{display:block;font-size:15px;font-weight:700;color:#000;margin-bottom:5px}
 .in{width:100%;height:50px;padding:0 12px;border:1px solid var(--line);border-radius:11px;font-size:19px;font-weight:600;background:var(--field)}
 .in:focus{border-color:var(--blue2);background:var(--card)}
 .helper{border:0;background:none;color:var(--blue2);font-size:13px;font-weight:600;padding:6px 0;min-height:32px}
@@ -147,6 +147,7 @@ summary{cursor:pointer;color:var(--blue2);font-weight:600;font-size:14px;min-hei
 #toast.on{opacity:1}
 @media(min-width:700px){.cardgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}.cardgrid .card{margin:0}}
 @media(max-width:480px){.card-h .pill{display:none}}
+@media(max-width:400px){.arrow{width:40px}.todaybtn{padding:0 9px;font-size:15px}.daterow{gap:6px}.daterow input[type=date]{padding:0 6px;font-size:17px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{.top,.tabs,.filters,.noprint{display:none!important}body{padding:0;background:#fff}.card,.kpi{break-inside:avoid}}
 </style>
@@ -261,7 +262,7 @@ syncCloud:'☁ сохранено',syncLocal:'📱 на устройстве',sy
 install:'Установить на телефон',installHint:'Откройте меню браузера (⋮ или «Поделиться») → «Добавить на главный экран». Появится значок как у приложения.',
 rules:'Как считается',ruleText:'Остаток после продажи = остаток при выезде − продажа. Газ в полных баллонах = вернулось полных 10 кг × 10 + вернулось полных 20 кг × 20. Излишек/недостача = газ в полных баллонах − остаток после продажи. Потрачено баллонов = взято полных − вернулось полных. Проверка пустых: сколько потрачено баллонов сравнивается с вернувшимися пустыми.',
 wd:['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],mo:['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь']}};
-Object.assign(L.az,{start:'Çıxan qalıq (kq)',sale:'Satış (kq)',e10L:'Boş 10 kq',e20L:'20 kq boş',f10L:'10 kq dolu',f20L:'20 kq dolu',
+Object.assign(L.az,{start:'Çıxan qalıq (kq)',sale:'Satış ödənişi',e10L:'10 kq BOŞ balonlar',e20L:'20 kq BOŞ balonlar',f10L:'10 kq DOLU balonlar',f20L:'20 kq DOLU balonlar',
  balance:'Satışdan sonrakı qalıq',filled:'Dolu balonlardakı qaz',yekun:'Maşında yekun qaz',diff:'Artıq / əskik',plus:'ARTIQ',minus:'ƏSKİK',even:'fərq yoxdur',
  grand:n=>n+' maşının ümumi yekunu',balances:'Satışdan sonrakı qalıqlar',emptyB:'Boş balonlar',fullB:'Dolu balonlar',totDiffL:'Ümumi fərq',
  clearAll:'Hamısını təmizlə',confirmClearAll:d=>d+' tarixinin bütün rəqəmləri silinsin?',printCopied:'Mətn kopyalandı — WhatsApp-a və ya Telegram-a yapışdıra bilərsən',
@@ -322,7 +323,7 @@ function cardHtml(id,i){const it=(S.days[cur]?.items||{})[id]||{};const v=f=>esc
  <div class="card-h"><span class="num">${i+1}</span><input class="nm-in" data-f="n" list="nameList" maxlength="40" autocomplete="off" placeholder="Maşın ${i+1} — ad və ya nömrə" value="${v('n')}" aria-label="Maşının adı"><span class="pill" data-o="pill"></span>
  <button class="hbtn" data-act="toggle" aria-label="Bağla/aç"><svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></button></div>
  <div class="card-b">
-  <div class="pair">${box(T.start,'start','decimal','Məs: 500')}<span class="minus">−</span>${box(T.sale,'sale','decimal','Məs: 300')}</div>
+  <div class="pair">${box(T.start,'start','decimal','0')}<span class="minus">−</span>${box(T.sale,'sale','decimal','0')}</div>
   <div class="g2 gap">${box(T.e10L,'e10','numeric','0')}${box(T.e20L,'e20','numeric','0')}</div>
   <div class="g2 gap">${box(T.f10L,'f10','numeric','0')}${box(T.f20L,'f20','numeric','0')}</div>
   <ol class="steps" data-o="res"></ol>
@@ -348,22 +349,19 @@ function updCard(id){const c=document.querySelector(`.card[data-id="${id}"]`);if
  <li class="col"><span>Balonların cəmi</span><div class="sum"><div><i>10 kq:</i> ${sumTxt(r.e10,r.f10)}</div><div><i>20 kq:</i> ${sumTxt(r.e20,r.f20)}</div></div></li>`}
 const emptyKg=r=>r.e10*10+r.e20*20;
 const cylKg=r=>(r.e10+r.f10)*10+(r.e20+r.f20)*20;
-function dayAgg(){const d=S.days[cur];let a={balance:0,filled:0,diff:0,sale:0,e10:0,e20:0,f10:0,f20:0};
+function dayAgg(){const d=S.days[cur];let a={start:0,balance:0,filled:0,diff:0,sale:0,e10:0,e20:0,f10:0,f20:0};
  daySlots(cur).forEach(id=>{const it=d?.items?.[id];if(!itNum(it))return;const r=calc(it);for(const k in a)a[k]+=r[k]});return a}
 function updTotal(){const a=dayAgg();
  $('dayTotal').innerHTML=`<strong>${T.grand(daySlots(cur).length)}</strong><br>
- ${T.balances}: <b>${fmt(a.balance)} ${T.kg}</b><br>
- ${T.filled}: <b>${fmt(a.filled)} ${T.kg}</b><br>
- ${T.emptyB}: <b>${fmt(a.e10)} ədəd 10 kq</b> və <b>${fmt(a.e20)} ədəd 20 kq</b><br>
- ${T.fullB}: <b>${fmt(a.f10)} ədəd 10 kq</b> və <b>${fmt(a.f20)} ədəd 20 kq</b><br>
- Balonların cəmi: <b>${fmt(a.e10+a.f10)} ədəd 10 kq</b> və <b>${fmt(a.e20+a.f20)} ədəd 20 kq</b><br>
+ Çıxan qalıq cəmi: <b>${fmt(a.start)} ${T.kg}</b><br>
+ Satış ödənişi cəmi: <b>${fmt(a.sale)}</b><br>
  Boş balonların çəkisi: <b>${fmt(emptyKg(a))} ${T.kg}</b><br>
- Balonların ümumi çəkisi: <b>${fmt(cylKg(a))} ${T.kg}</b><br>
+ Dolu balonların çəkisi: <b>${fmt(a.filled)} ${T.kg}</b><br>
  ${T.totDiffL}: <b class="${a.diff>0?'good':a.diff<0?'warn':''}">${diffTxt(a.diff)}</b>`}
 function dayText(){const a=dayAgg();let s=`${T.date}: ${dmy(cur)}\n`;
  daySlots(cur).forEach((id,i)=>{const it=S.days[cur]?.items?.[id];if(!itNum(it))return;const r=calc(it);
   s+=`\n${slotName(it,i)}\n ${T.start}: ${fmt(r.start)}, ${T.sale}: ${fmt(r.sale)}\n ${T.e10L}: ${fmt(r.e10)}, ${T.e20L}: ${fmt(r.e20)}\n ${T.f10L}: ${fmt(r.f10)}, ${T.f20L}: ${fmt(r.f20)}\n 1. ${T.balance}: ${fmt(r.balance)} ${T.kg}\n 2. Boş balonların çəkisi: ${fmt(emptyKg(r))} ${T.kg}\n 3. ${T.filled}: ${fmt(r.filled)} ${T.kg}\n 4. Balonların ümumi çəkisi: ${fmt(cylKg(r))} ${T.kg}\n 5. ${T.diff}: ${diffTxt(r.diff)}\n 6. Balonların cəmi: 10 kq — ${fmt(r.e10+r.f10)} ədəd, 20 kq — ${fmt(r.e20+r.f20)} ədəd\n`});
- s+=`\n${T.grand(daySlots(cur).length)}\n${T.balances}: ${fmt(a.balance)} ${T.kg}\n${T.filled}: ${fmt(a.filled)} ${T.kg}\n${T.emptyB}: ${fmt(a.e10)} ədəd 10 kq və ${fmt(a.e20)} ədəd 20 kq\n${T.fullB}: ${fmt(a.f10)} ədəd 10 kq və ${fmt(a.f20)} ədəd 20 kq\nBalonların cəmi: ${fmt(a.e10+a.f10)} ədəd 10 kq və ${fmt(a.e20+a.f20)} ədəd 20 kq\nBoş balonların çəkisi: ${fmt(emptyKg(a))} ${T.kg}\nBalonların ümumi çəkisi: ${fmt(cylKg(a))} ${T.kg}\n${T.totDiffL}: ${diffTxt(a.diff)}\n`;return s}
+ s+=`\n${T.grand(daySlots(cur).length)}\nÇıxan qalıq cəmi: ${fmt(a.start)} ${T.kg}\nSatış ödənişi cəmi: ${fmt(a.sale)}\nBoş balonların çəkisi: ${fmt(emptyKg(a))} ${T.kg}\nDolu balonların çəkisi: ${fmt(a.filled)} ${T.kg}\n${T.totDiffL}: ${diffTxt(a.diff)}\n`;return s}
 
 $('cards').addEventListener('input',e=>{const el=e.target;if(!el.dataset.f)return;const c=el.closest('.card');
  let v=el.value;if(el.dataset.f!=='n'){v=parse(v);if(v!==el.value)el.value=v}setField(c.dataset.id,el.dataset.f,v)});
