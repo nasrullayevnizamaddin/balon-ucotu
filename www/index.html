@@ -148,6 +148,13 @@ summary{cursor:pointer;color:var(--blue2);font-weight:600;font-size:14px;min-hei
 @media(min-width:700px){.cardgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}.cardgrid .card{margin:0}}
 @media(max-width:480px){.card-h .pill{display:none}}
 @media(max-width:400px){.arrow{width:40px}.todaybtn{padding:0 9px;font-size:15px}.daterow{gap:6px}.daterow input[type=date]{padding:0 6px;font-size:17px}}
+#trialBar{display:block;width:100%;border:0;background:#fff4e5;color:#7a3d00;border-bottom:1px solid #f5c98f;font-size:14px;font-weight:700;text-align:center;padding:9px 10px;line-height:1.35}
+#trialLock{position:fixed;inset:0;z-index:100;background:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+#trialLock[hidden],#trialBar[hidden]{display:none}
+.tl-box{max-width:360px}.tl-ic{font-size:54px}.tl-box h2{font-size:26px;margin:10px 0}.tl-box p{font-size:17px;color:#000;margin:0 0 10px}.tl-box .tl-s{font-size:15px;color:#5b6b7a}
+.tl-box{width:100%}.tl-box label{text-align:left;margin-top:14px}.tl-box .in{text-align:center;letter-spacing:2px;font-size:22px}
+.tl-dev{background:#eaf2fd;border-radius:14px;padding:12px;margin:14px 0 4px}.tl-dev span{display:block;font-size:14px;font-weight:700;color:#000}.tl-dev b{display:block;font-size:30px;letter-spacing:4px;margin:4px 0 8px;color:#1f6fd1}
+.tl-err{color:#b42318;font-weight:700;min-height:22px;margin-top:6px}.tl-close{border:0;background:none;color:#1f6fd1;font-weight:700;font-size:16px;min-height:44px;margin-top:6px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{.top,.tabs,.filters,.noprint{display:none!important}body{padding:0;background:#fff}.card,.kpi{break-inside:avoid}}
 </style>
@@ -218,6 +225,17 @@ summary{cursor:pointer;color:var(--blue2);font-weight:600;font-size:14px;min-hei
 
 <div id="modal"><div class="sheet"><p id="mText"></p><div class="row"><button class="btn ghost" id="mNo"></button><button class="btn" id="mYes"></button></div></div></div>
 <div id="toast"></div>
+<button id="trialBar" hidden></button>
+<div id="trialLock" hidden><div class="tl-box">
+ <div class="tl-ic">🔒</div><h2 id="tlTitle">Test müddəti bitdi</h2>
+ <p id="tlMsg">Proqramdan istifadəyə davam etmək üçün parolu daxil edin.</p>
+ <label for="actIn">Parol</label>
+ <input class="in" id="actIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Parolu yazın" maxlength="40">
+ <div class="tl-err" id="actErr"></div>
+ <button class="btn" id="actBtn" style="width:100%;margin-top:10px">Aktivləşdir</button>
+ <button class="tl-close" id="tlClose" hidden>Bağla</button>
+ <p class="tl-s">Yazdığınız qeydlər silinməyib.</p>
+</div></div>
 
 <script>
 {
@@ -497,6 +515,36 @@ function renderTab(){if(tab==='entry')renderEntry();if(tab==='history')renderHis
 function renderAll(){renderTab()}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)go(b.dataset.tab)});
 
+/* ---------- test versiyası + aktivləşdirmə ---------- */
+const TRIAL_UNTIL='';
+const ACT_HASH='8085237061518575';
+const cyrb53=(str,seed=0)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
+ h1=Math.imul(h1^(h1>>>16),2246822507);h1^=Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507);h2^=Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)};
+const pwHash=pw=>String(cyrb53('balon-ucotu|'+String(pw).trim().toLowerCase()));
+const lsG=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},lsS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}if(isNative&&CP.Preferences)CP.Preferences.set({key:k,value:v}).catch(()=>{})};
+const activated=()=>!!ACT_HASH&&lsG('bu_act')===ACT_HASH;
+let trialEnded=false;
+function trialCheck(){if(!TRIAL_UNTIL)return;
+ if(activated()){$('trialBar').hidden=true;$('trialLock').hidden=true;return}
+ const end=Date.parse(TRIAL_UNTIL),now=Date.now();if(isNaN(end))return;
+ const last=+lsG('bu_t')||0,rolled=last&&now<last-2*3600e3;
+ if(now>last)lsS('bu_t',String(now));
+ if(now>=end)return lockTrial('end');if(rolled)return lockTrial('rolled');
+ const d=new Date(end),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+ const b=$('trialBar');b.hidden=false;b.textContent='TEST VERSİYASI · '+dmy(iso(d))+' '+hm+'-dək işləyir · Aktivləşdir ›';
+ if(b.parentNode!==document.body||b!==document.body.firstElementChild)document.body.insertBefore(b,document.body.firstChild)}
+function lockTrial(why){trialEnded=why!=='manual';$('tlClose').hidden=trialEnded;$('trialLock').hidden=false;
+ $('tlTitle').textContent=why==='manual'?'Proqramı aktivləşdir':'Test müddəti bitdi';
+ if(why==='rolled')$('tlMsg').textContent='Telefonun tarixi geri çəkilib. Davam etmək üçün parolu daxil edin.'}
+$('trialBar').onclick=()=>lockTrial('manual');
+$('tlClose').onclick=()=>{$('trialLock').hidden=true};
+$('actIn').addEventListener('input',()=>{$('actErr').textContent=''});
+$('actBtn').onclick=()=>{const h=pwHash($('actIn').value);
+ if(ACT_HASH&&h===ACT_HASH){lsS('bu_act',h);$('trialLock').hidden=true;$('trialBar').hidden=true;toast('Proqram aktivləşdirildi ✓')}
+ else $('actErr').textContent='Parol səhvdir. Yoxlayıb yenidən yazın.'};
+trialCheck();setInterval(trialCheck,60000);
+if(isNative&&CP.Preferences&&TRIAL_UNTIL)Promise.all(['bu_act','bu_t'].map(k=>CP.Preferences.get({key:k}).then(x=>[k,x&&x.value]).catch(()=>[k,null]))).then(rs=>{let ch=false;
+ rs.forEach(([k,v])=>{if(!v)return;const cur=lsG(k);if(k==='bu_t'){if(+v>+cur){try{localStorage.setItem(k,v)}catch(e){}ch=true}}else if(!cur){try{localStorage.setItem(k,v)}catch(e){}ch=true}});if(ch)trialCheck()});
 S.lang='az';applyLang();
 if(isNative&&CP.StatusBar){CP.StatusBar.setStyle({style:'LIGHT'}).catch(()=>{});CP.StatusBar.setBackgroundColor({color:'#ffffff'}).catch(()=>{})}
 if(isNative&&CP.Preferences)CP.Preferences.get({key:LS}).then(r=>{if(!r||!r.value)return persistLocal();const o=JSON.parse(r.value);if(o&&Array.isArray(o.trucks)){S=Object.assign(S,o);S.lang='az';try{localStorage.setItem(LS,r.value)}catch(e){}renderAll()}}).catch(()=>{});
