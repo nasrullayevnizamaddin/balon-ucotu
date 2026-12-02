@@ -89,7 +89,7 @@ label{display:block;font-size:15px;font-weight:700;color:#000;margin-bottom:5px}
 .steps li:last-child{border:0}
 .steps li span::before{content:counter(s) ". ";font-weight:700;color:var(--mut)}
 .steps li b{white-space:nowrap;text-align:right}
-.steps li.dl{font-size:16px}.steps li.dl.plus b{color:var(--ok)}.steps li.dl.minus b{color:var(--bad)}
+.steps li.dl{font-size:16px}.dlrow{display:flex;justify-content:space-between;gap:10px}.dlsub{font-size:13px;color:var(--mut);margin-top:3px;text-align:right}.steps li.dl.plus b{color:var(--ok)}.steps li.dl.minus b{color:var(--bad)}
 .total h3{margin:0 0 8px;font-size:17px}
 .total .r{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid #ffffff1f}
 .total .r:last-child{border:0}
@@ -356,30 +356,37 @@ function renderEntry(){
 function updState(){const ex=dayHas(S.days[cur]);$('dayDot').className='dot'+(ex?' ok':'');
  $('dayState').textContent=ex?(lastSaved?T.savedAt(lastSaved)+' · ':'')+T.hasDay:T.newDay}
 const sumTxt=(e,f)=>`${fmt(e)} boş + ${fmt(f)} dolu = <b>${fmt(e+f)} ədəd</b>`;
+/* 5-ci bənd: eyni 3 rəqəmli maşın nömrəsi üçün əvvəlki günlərin artıq/əskiyi toplanır */
+const carNo=n=>{const m=String(n||'').match(/(\d{3})(?!.*\d)/);return m?m[1]:''};
+function prevDiff(no,date){if(!no)return 0;let t=0;
+ for(const k in S.days){if(k>=date)continue;const its=S.days[k].items||{};for(const id in its){const it=its[id];if(itNum(it)&&carNo(it.n)===no)t+=calc(it).diff}}return t}
+const cumOf=(it,date)=>calc(it).diff+prevDiff(carNo(it&&it.n),date);
+const sg=v=>(v>0?'+':v<0?'−':'')+fmt(Math.abs(v))+' '+T.kg;
 function updCard(id){const c=document.querySelector(`.card[data-id="${id}"]`);if(!c)return;
  const it=(S.days[cur]?.items||{})[id];const r=calc(it);const p=c.querySelector('[data-o=pill]');
- if(!itNum(it)){p.className='pill';p.textContent='—'}else{p.className='pill '+cls(r.diff);p.textContent=r.diff>0?'+'+fmt(r.diff)+' '+T.kg:r.diff<0?fmt(r.diff)+' '+T.kg:'✓ 0'}
+ const no=carNo(it&&it.n),prev=itNum(it)?prevDiff(no,cur):0,cum=r.diff+prev;
+ if(!itNum(it)){p.className='pill';p.textContent='—'}else{p.className='pill '+cls(cum);p.textContent=cum>0?'+'+fmt(cum)+' '+T.kg:cum<0?fmt(cum)+' '+T.kg:'✓ 0'}
  c.querySelector('[data-o=res]').innerHTML=`<li><span>${T.balance}</span><b>${fmt(r.balance)} ${T.kg}</b></li>
  <li><span>Boş balonların çəkisi</span><b>${fmt(emptyKg(r))} ${T.kg}</b></li>
  <li><span>${T.filled}</span><b>${fmt(r.filled)} ${T.kg}</b></li>
  <li><span>Balonların ümumi çəkisi</span><b>${fmt(cylKg(r))} ${T.kg}</b></li>
- <li class="dl ${cls(r.diff)}"><span>${T.diff}</span><b>${diffTxt(r.diff)}</b></li>
+ <li class="dl col ${cls(cum)}"><div class="dlrow"><span>${T.diff}</span><b>${diffTxt(cum)}</b></div>${no&&prev?`<div class="dlsub">Bu gün: ${sg(r.diff)} · əvvəlki günlər (${no}): ${sg(prev)}</div>`:''}</li>
  <li class="col"><span>Balonların cəmi</span><div class="sum"><div><i>10 kq:</i> ${sumTxt(r.e10,r.f10)}</div><div><i>20 kq:</i> ${sumTxt(r.e20,r.f20)}</div></div></li>`}
 const emptyKg=r=>r.e10*10+r.e20*20;
 const cylKg=r=>(r.e10+r.f10)*10+(r.e20+r.f20)*20;
-function dayAgg(){const d=S.days[cur];let a={start:0,balance:0,filled:0,diff:0,sale:0,e10:0,e20:0,f10:0,f20:0};
- daySlots(cur).forEach(id=>{const it=d?.items?.[id];if(!itNum(it))return;const r=calc(it);for(const k in a)a[k]+=r[k]});return a}
+function dayAgg(){const d=S.days[cur];let a={start:0,balance:0,filled:0,diff:0,sale:0,e10:0,e20:0,f10:0,f20:0},cum=0;
+ daySlots(cur).forEach(id=>{const it=d?.items?.[id];if(!itNum(it))return;const r=calc(it);for(const k in a)a[k]+=r[k];cum+=cumOf(it,cur)});a.cum=cum;return a}
 function updTotal(){const a=dayAgg();
  $('dayTotal').innerHTML=`<strong>${T.grand(daySlots(cur).length)}</strong><br>
  Çıxan qalıq cəmi: <b>${fmt(a.start)} ${T.kg}</b><br>
  Satış ödənişi cəmi: <b>${fmt(a.sale)}</b><br>
  Boş balonların çəkisi: <b>${fmt(emptyKg(a))} ${T.kg}</b><br>
  Dolu balonların çəkisi: <b>${fmt(a.filled)} ${T.kg}</b><br>
- ${T.totDiffL}: <b class="${a.diff>0?'good':a.diff<0?'warn':''}">${diffTxt(a.diff)}</b>`}
+ ${T.totDiffL}: <b class="${a.cum>0?'good':a.cum<0?'warn':''}">${diffTxt(a.cum)}</b>`}
 function dayText(){const a=dayAgg();let s=`${T.date}: ${dmy(cur)}\n`;
  daySlots(cur).forEach((id,i)=>{const it=S.days[cur]?.items?.[id];if(!itNum(it))return;const r=calc(it);
-  s+=`\n${slotName(it,i)}\n ${T.start}: ${fmt(r.start)}, ${T.sale}: ${fmt(r.sale)}\n ${T.e10L}: ${fmt(r.e10)}, ${T.e20L}: ${fmt(r.e20)}\n ${T.f10L}: ${fmt(r.f10)}, ${T.f20L}: ${fmt(r.f20)}\n 1. ${T.balance}: ${fmt(r.balance)} ${T.kg}\n 2. Boş balonların çəkisi: ${fmt(emptyKg(r))} ${T.kg}\n 3. ${T.filled}: ${fmt(r.filled)} ${T.kg}\n 4. Balonların ümumi çəkisi: ${fmt(cylKg(r))} ${T.kg}\n 5. ${T.diff}: ${diffTxt(r.diff)}\n 6. Balonların cəmi: 10 kq — ${fmt(r.e10+r.f10)} ədəd, 20 kq — ${fmt(r.e20+r.f20)} ədəd\n`});
- s+=`\n${T.grand(daySlots(cur).length)}\nÇıxan qalıq cəmi: ${fmt(a.start)} ${T.kg}\nSatış ödənişi cəmi: ${fmt(a.sale)}\nBoş balonların çəkisi: ${fmt(emptyKg(a))} ${T.kg}\nDolu balonların çəkisi: ${fmt(a.filled)} ${T.kg}\n${T.totDiffL}: ${diffTxt(a.diff)}\n`;return s}
+  s+=`\n${slotName(it,i)}\n ${T.start}: ${fmt(r.start)}, ${T.sale}: ${fmt(r.sale)}\n ${T.e10L}: ${fmt(r.e10)}, ${T.e20L}: ${fmt(r.e20)}\n ${T.f10L}: ${fmt(r.f10)}, ${T.f20L}: ${fmt(r.f20)}\n 1. ${T.balance}: ${fmt(r.balance)} ${T.kg}\n 2. Boş balonların çəkisi: ${fmt(emptyKg(r))} ${T.kg}\n 3. ${T.filled}: ${fmt(r.filled)} ${T.kg}\n 4. Balonların ümumi çəkisi: ${fmt(cylKg(r))} ${T.kg}\n 5. ${T.diff}: ${diffTxt(cumOf(it,cur))}\n 6. Balonların cəmi: 10 kq — ${fmt(r.e10+r.f10)} ədəd, 20 kq — ${fmt(r.e20+r.f20)} ədəd\n`});
+ s+=`\n${T.grand(daySlots(cur).length)}\nÇıxan qalıq cəmi: ${fmt(a.start)} ${T.kg}\nSatış ödənişi cəmi: ${fmt(a.sale)}\nBoş balonların çəkisi: ${fmt(emptyKg(a))} ${T.kg}\nDolu balonların çəkisi: ${fmt(a.filled)} ${T.kg}\n${T.totDiffL}: ${diffTxt(a.cum)}\n`;return s}
 
 $('cards').addEventListener('input',e=>{const el=e.target;if(!el.dataset.f)return;const c=el.closest('.card');
  let v=el.value;if(el.dataset.f!=='n'){v=parse(v);if(v!==el.value)el.value=v}setField(c.dataset.id,el.dataset.f,v)});
@@ -392,7 +399,7 @@ $('addCard').onclick=()=>{const id=uid();S.trucks.push({id,name:''});saveMeta();
 function setField(id,f,v){let d=S.days[cur];if(!d)d=S.days[cur]={date:cur,items:{}};
  const it=d.items[id]||(d.items[id]={});if(v===''||(f==='n'&&!v.trim()))delete it[f];else it[f]=v;
  if(!itHas(it))delete d.items[id];if(!dayHas(d))delete S.days[cur];
- if(f!=='n')updCard(id);updTotal();saveDay(cur)}
+ updCard(id);updTotal();saveDay(cur)}
 
 $('date').addEventListener('change',e=>{if(e.target.value){cur=e.target.value;lastSaved='';renderEntry()}});
 $('prevDay').onclick=()=>{cur=addDays(cur,-1);lastSaved='';renderEntry()};
