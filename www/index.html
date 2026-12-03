@@ -44,8 +44,8 @@ main{max-width:860px;margin:0 auto;padding:14px}
 .daystate{font-size:13px;color:var(--mut);margin-top:6px;display:flex;gap:6px;align-items:center}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--mut);flex:none}.dot.ok{background:var(--ok)}
 .card{background:#fff;border:1px solid #e6ebf1;border-radius:18px;margin:0 0 14px;overflow:hidden;box-shadow:0 2px 10px rgba(31,64,110,.06)}
-.card-h{width:100%;display:flex;align-items:center;gap:8px;padding:12px 10px 12px 14px;border:0;background:transparent;text-align:left;min-height:56px}
-.card-h .nm-in{flex:1;height:46px;border:1px solid transparent;border-radius:11px;padding:0 10px;font-size:18px;font-weight:800;background:var(--field);color:var(--ink)}
+.card-h{width:100%;display:flex;align-items:center;gap:8px;padding:10px 8px 8px 12px;border:0;background:transparent;text-align:left;min-height:56px}
+.card-h .nm-in{flex:1;height:40px;border:1px solid transparent;border-radius:10px;padding:0 10px;font-size:17px;font-weight:800;background:var(--field);color:var(--ink)}
 .card-h .nm-in:focus{border-color:var(--blue);background:#fff}
 .card-h .nm-in::placeholder{color:#8a99a8;font-weight:600;font-size:15px}
 .hbtn{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;flex:none;padding:0}
@@ -58,11 +58,15 @@ main{max-width:860px;margin:0 auto;padding:14px}
 .card.closed .card-b{display:none}
 .pill{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap;background:var(--field);color:var(--mut)}
 .pill.plus{background:var(--okbg);color:var(--ok)}.pill.minus{background:var(--badbg);color:var(--bad)}
-.card-b{padding:0 16px 16px}
+.card-b{padding:0 14px 14px}
+.man{display:flex;gap:14px;margin:0 0 10px;padding:5px 8px;border:1px dashed #cfdbe8;border-radius:10px;background:#fbfcfe;width:fit-content;max-width:100%}
+.man>div{display:flex;align-items:center;gap:6px}
+.man label{font-size:13px;margin:0;white-space:nowrap}.man .in{height:30px;width:60px;font-size:15px;padding:0 4px;text-align:center;border-radius:8px}
+.man .lp{color:#087443}.man .lm{color:#b42318}
 .sec{font-size:13px;font-weight:700;color:var(--mut);margin:6px 0 8px;text-transform:none}
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 label{display:block;font-size:15px;font-weight:700;color:#000;margin-bottom:5px}
-.in{width:100%;height:50px;padding:0 12px;border:1px solid var(--line);border-radius:11px;font-size:19px;font-weight:600;background:var(--field)}
+.in{width:100%;height:42px;padding:0 10px;border:1px solid var(--line);border-radius:10px;font-size:17px;font-weight:600;background:var(--field)}
 .in:focus{border-color:var(--blue2);background:var(--card)}
 .helper{border:0;background:none;color:var(--blue2);font-size:13px;font-weight:600;padding:6px 0;min-height:32px}
 .cyl{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin-top:4px}
@@ -82,8 +86,8 @@ label{display:block;font-size:15px;font-weight:700;color:#000;margin-bottom:5px}
 .total strong{font-size:19px}
 .actions .btn{height:54px;padding:0 22px;font-size:17px}.btn.grey{background:#fff;color:#b42318;border:1px solid #f1c9c5}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:end}
-.pair .minus{font-size:30px;font-weight:800;padding-bottom:6px;color:var(--mut)}
-.gap{margin-top:12px}
+.pair .minus{font-size:24px;font-weight:800;padding-bottom:5px;color:var(--mut)}
+.gap{margin-top:10px}
 .steps{list-style:none;counter-reset:s;margin:14px 0 0;padding:12px 14px;background:var(--field);border-radius:12px;font-size:15px}
 .steps li{counter-increment:s;display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
 .steps li:last-child{border:0}
@@ -285,7 +289,7 @@ Object.assign(L.az,{start:'Çıxan qalıq (kq)',sale:'Satış ödənişi',e10L:'
  grand:n=>n+' maşının ümumi yekunu',balances:'Satışdan sonrakı qalıqlar',emptyB:'Boş balonlar',fullB:'Dolu balonlar',totDiffL:'Ümumi fərq',
  clearAll:'Hamısını təmizlə',confirmClearAll:d=>d+' tarixinin bütün rəqəmləri silinsin?',printCopied:'Mətn kopyalandı — WhatsApp-a və ya Telegram-a yapışdıra bilərsən',
  ruleText:'Satışdan sonrakı qalıq = çıxan qalıq − satış. Dolu balonlardakı qaz = 10 kq dolu balon sayı × 10 + 20 kq dolu balon sayı × 20. Maşında yekun qaz = dolu balonlardakı qaz. Artıq/əskik = dolu balonlardakı qaz − satışdan sonrakı qalıq. Boş balonlar sayılır, qaz çəkisinə əlavə edilmir.'});
-const F=['start','sale','t10','t20','f10','f20','e10','e20'];
+const F=['start','sale','t10','t20','f10','f20','e10','e20','ma','me'];
 const LS='balon_uchot_v2';
 const Cap=window.Capacitor;const isNative=!!(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform());const CP=isNative?Cap.Plugins:{};
 const $=id=>document.getElementById(id);
@@ -317,10 +321,10 @@ const itNum=it=>!!it&&F.some(f=>has(it[f]));
 const itHas=it=>!!it&&(itNum(it)||!!(it.n&&String(it.n).trim()));
 
 function calc(it){it=it||{};
- const balance=N(it.start)-N(it.sale), filled=N(it.f10)*10+N(it.f20)*20, diff=filled-balance;
+ const ma=N(it.ma),me=N(it.me),balance=N(it.start)-N(it.sale), filled=N(it.f10)*10+N(it.f20)*20, diff=filled-balance+ma-me;
  const s10=has(it.t10)?N(it.t10)-N(it.f10):0, s20=has(it.t20)?N(it.t20)-N(it.f20):0;
  const anyT=has(it.t10)||has(it.t20), anyE=has(it.e10)||has(it.e20);
- return{balance,filled,diff,s10,s20,anyT,anyE,takenKg:N(it.t10)*10+N(it.t20)*20,e10:N(it.e10),e20:N(it.e20),t10:N(it.t10),t20:N(it.t20),f10:N(it.f10),f20:N(it.f20),sale:N(it.sale),start:N(it.start)}}
+ return{ma,me,balance,filled,diff,s10,s20,anyT,anyE,takenKg:N(it.t10)*10+N(it.t20)*20,e10:N(it.e10),e20:N(it.e20),t10:N(it.t10),t20:N(it.t20),f10:N(it.f10),f20:N(it.f20),sale:N(it.sale),start:N(it.start)}}
 const diffTxt=d=>d>0?fmt(d)+' '+T.kg+' — '+T.plus:d<0?fmt(-d)+' '+T.kg+' — '+T.minus:'0 '+T.kg+' — '+T.even;
 const cls=d=>d>0?'plus':d<0?'minus':'';
 
@@ -341,6 +345,7 @@ function cardHtml(id,i){const it=(S.days[cur]?.items||{})[id]||{};const v=f=>esc
  <div class="card-h"><span class="num">${i+1}</span><input class="nm-in" data-f="n" list="nameList" maxlength="40" autocomplete="off" placeholder="Maşın ${i+1} — ad və ya nömrə" value="${v('n')}" aria-label="Maşının adı"><span class="pill" data-o="pill"></span>
  <button class="hbtn" data-act="toggle" aria-label="Bağla/aç"><svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></button></div>
  <div class="card-b">
+  <div class="man"><div><label class="lp">+ Artıq</label>${inp('ma','decimal','0')}</div><div><label class="lm">− Əskik</label>${inp('me','decimal','0')}</div></div>
   <div class="pair">${box(T.start,'start','decimal','0')}<span class="minus">−</span>${box(T.sale,'sale','decimal','0')}</div>
   <div class="g2 gap">${box(T.e10L,'e10','numeric','0')}${box(T.e20L,'e20','numeric','0')}</div>
   <div class="g2 gap">${box(T.f10L,'f10','numeric','0')}${box(T.f20L,'f20','numeric','0')}</div>
@@ -370,7 +375,7 @@ function updCard(id){const c=document.querySelector(`.card[data-id="${id}"]`);if
  <li><span>Boş balonların çəkisi</span><b>${fmt(emptyKg(r))} ${T.kg}</b></li>
  <li><span>${T.filled}</span><b>${fmt(r.filled)} ${T.kg}</b></li>
  <li><span>Balonların ümumi çəkisi</span><b>${fmt(cylKg(r))} ${T.kg}</b></li>
- <li class="dl col ${cls(cum)}"><div class="dlrow"><span>${T.diff}</span><b>${diffTxt(cum)}</b></div>${no&&prev?`<div class="dlsub">Bu gün: ${sg(r.diff)} · əvvəlki günlər (${no}): ${sg(prev)}</div>`:''}</li>
+ <li class="dl col ${cls(cum)}"><div class="dlrow"><span>${T.diff}</span><b>${diffTxt(cum)}</b></div>${(no&&prev)||r.ma||r.me?`<div class="dlsub">${[(r.ma||r.me)?`əl ilə: ${r.ma?'+'+fmt(r.ma):''}${r.ma&&r.me?' / ':''}${r.me?'−'+fmt(r.me):''} ${T.kg}`:'',no&&prev?`bu gün: ${sg(r.diff)}`:'',no&&prev?`əvvəlki günlər (${no}): ${sg(prev)}`:''].filter(Boolean).join(' · ')}</div>`:''}</li>
  <li class="col"><span>Balonların cəmi</span><div class="sum"><div><i>10 kq:</i> ${sumTxt(r.e10,r.f10)}</div><div><i>20 kq:</i> ${sumTxt(r.e20,r.f20)}</div></div></li>`}
 const emptyKg=r=>r.e10*10+r.e20*20;
 const cylKg=r=>(r.e10+r.f10)*10+(r.e20+r.f20)*20;
@@ -385,7 +390,7 @@ function updTotal(){const a=dayAgg();
  ${T.totDiffL}: <b class="${a.cum>0?'good':a.cum<0?'warn':''}">${diffTxt(a.cum)}</b>`}
 function dayText(){const a=dayAgg();let s=`${T.date}: ${dmy(cur)}\n`;
  daySlots(cur).forEach((id,i)=>{const it=S.days[cur]?.items?.[id];if(!itNum(it))return;const r=calc(it);
-  s+=`\n${slotName(it,i)}\n ${T.start}: ${fmt(r.start)}, ${T.sale}: ${fmt(r.sale)}\n ${T.e10L}: ${fmt(r.e10)}, ${T.e20L}: ${fmt(r.e20)}\n ${T.f10L}: ${fmt(r.f10)}, ${T.f20L}: ${fmt(r.f20)}\n 1. ${T.balance}: ${fmt(r.balance)} ${T.kg}\n 2. Boş balonların çəkisi: ${fmt(emptyKg(r))} ${T.kg}\n 3. ${T.filled}: ${fmt(r.filled)} ${T.kg}\n 4. Balonların ümumi çəkisi: ${fmt(cylKg(r))} ${T.kg}\n 5. ${T.diff}: ${diffTxt(cumOf(it,cur))}\n 6. Balonların cəmi: 10 kq — ${fmt(r.e10+r.f10)} ədəd, 20 kq — ${fmt(r.e20+r.f20)} ədəd\n`});
+  s+=`\n${slotName(it,i)}\n ${T.start}: ${fmt(r.start)}, ${T.sale}: ${fmt(r.sale)}\n ${T.e10L}: ${fmt(r.e10)}, ${T.e20L}: ${fmt(r.e20)}\n ${T.f10L}: ${fmt(r.f10)}, ${T.f20L}: ${fmt(r.f20)}\n 1. ${T.balance}: ${fmt(r.balance)} ${T.kg}\n 2. Boş balonların çəkisi: ${fmt(emptyKg(r))} ${T.kg}\n 3. ${T.filled}: ${fmt(r.filled)} ${T.kg}\n 4. Balonların ümumi çəkisi: ${fmt(cylKg(r))} ${T.kg}\n 5. ${T.diff}: ${diffTxt(cumOf(it,cur))}${r.ma||r.me?` (əl ilə: +${fmt(r.ma)} / −${fmt(r.me)} ${T.kg})`:''}\n 6. Balonların cəmi: 10 kq — ${fmt(r.e10+r.f10)} ədəd, 20 kq — ${fmt(r.e20+r.f20)} ədəd\n`});
  s+=`\n${T.grand(daySlots(cur).length)}\nÇıxan qalıq cəmi: ${fmt(a.start)} ${T.kg}\nSatış ödənişi cəmi: ${fmt(a.sale)}\nBoş balonların çəkisi: ${fmt(emptyKg(a))} ${T.kg}\nDolu balonların çəkisi: ${fmt(a.filled)} ${T.kg}\n${T.totDiffL}: ${diffTxt(a.cum)}\n`;return s}
 
 $('cards').addEventListener('input',e=>{const el=e.target;if(!el.dataset.f)return;const c=el.closest('.card');
@@ -486,9 +491,9 @@ function reportText(){const{rows,a,b}=reportData();let s=`${T.tabReport}: ${dmy(
 $('copyRep').onclick=async()=>{try{await navigator.clipboard.writeText(reportText());toast(T.copied)}catch(e){toast('⚠')}};
 $('printBtn').onclick=()=>{try{window.print()}catch(e){}};
 $('csvBtn').onclick=()=>{const{rows,a,b}=reportData();const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const n=v=>String(Math.round(v*100)/100).replace('.',',');
- const head=[T.date,'Maşın',T.start,T.sale,T.e10L,T.e20L,T.f10L,T.f20L,T.balance,T.filled,T.diff];
+ const head=[T.date,'Maşın',T.start,T.sale,T.e10L,T.e20L,T.f10L,T.f20L,'Artıq (əl ilə)','Əskik (əl ilə)',T.balance,T.filled,T.diff];
  const lines=[head.map(q).join(';')];
- rows.forEach(g=>g.list.forEach(x=>{const r=x.r;lines.push([dmy(x.k),g.name].map(q).concat([r.start,r.sale,r.e10,r.e20,r.f10,r.f20,r.balance,r.filled,r.diff].map(n)).join(';'))}));
+ rows.forEach(g=>g.list.forEach(x=>{const r=x.r;lines.push([dmy(x.k),g.name].map(q).concat([r.start,r.sale,r.e10,r.e20,r.f10,r.f20,r.ma,r.me,r.balance,r.filled,r.diff].map(n)).join(';'))}));
  download(`hesabat_${a}_${b}.csv`,'﻿'+lines.join('\r\n'),'text/csv')};
 
 /* ---------- trucks ---------- */
