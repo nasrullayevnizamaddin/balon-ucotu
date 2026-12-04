@@ -361,10 +361,9 @@ function renderEntry(){
 function updState(){const ex=dayHas(S.days[cur]);$('dayDot').className='dot'+(ex?' ok':'');
  $('dayState').textContent=ex?(lastSaved?T.savedAt(lastSaved)+' · ':'')+T.hasDay:T.newDay}
 const sumTxt=(e,f)=>`${fmt(e)} boş + ${fmt(f)} dolu = <b>${fmt(e+f)} ədəd</b>`;
-/* 5-ci bənd: eyni 3 rəqəmli maşın nömrəsi üçün əvvəlki günlərin artıq/əskiyi toplanır */
+/* 5-ci bənd: yalnız bu günün hesabı (əvvəlki günlər toplanmır) */
 const carNo=n=>{const m=String(n||'').match(/(\d{3})(?!.*\d)/);return m?m[1]:''};
-function prevDiff(no,date){if(!no)return 0;let t=0;
- for(const k in S.days){if(k>=date)continue;const its=S.days[k].items||{};for(const id in its){const it=its[id];if(itNum(it)&&carNo(it.n)===no)t+=calc(it).diff}}return t}
+function prevDiff(no,date){return 0}
 const cumOf=(it,date)=>calc(it).diff+prevDiff(carNo(it&&it.n),date);
 const sg=v=>(v>0?'+':v<0?'−':'')+fmt(Math.abs(v))+' '+T.kg;
 function updCard(id){const c=document.querySelector(`.card[data-id="${id}"]`);if(!c)return;
